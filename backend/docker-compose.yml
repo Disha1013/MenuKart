@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: menukart_postgres
+    environment:
+      POSTGRES_USER: menukart
+      POSTGRES_PASSWORD: menukart
+      POSTGRES_DB: menukart
+    ports:
+      - "5433:5432"
+    volumes:
+      - menukart_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U menukart"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: menukart_redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  menukart_pg_data:
