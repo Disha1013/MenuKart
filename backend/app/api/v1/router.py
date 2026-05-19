@@ -1,8 +1,9 @@
 from fastapi import APIRouter
 
-from app.api.v1.endpoints import bundles, ingredients, recipes, suppliers
+from app.api.v1.endpoints import auth, bundles, ingredients, recipes, suppliers
 
 api_router = APIRouter(prefix="/api/v1")
+api_router.include_router(auth.router)
 api_router.include_router(ingredients.router)
 api_router.include_router(suppliers.router)
 api_router.include_router(recipes.router)

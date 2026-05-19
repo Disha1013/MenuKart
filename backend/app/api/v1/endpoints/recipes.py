@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import desc, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -55,7 +55,7 @@ async def list_recipes(
     offset: int = Query(default=0, ge=0),
     db: AsyncSession = Depends(get_db),
 ) -> list[Recipe]:
-    stmt = select(Recipe).where(Recipe.is_active.is_(True)).order_by(Recipe.name).limit(limit).offset(offset)
+    stmt = select(Recipe).where(Recipe.is_active.is_(True)).limit(limit).offset(offset)
     if cuisine:
         stmt = stmt.where(Recipe.cuisine == cuisine)
     if diet:
@@ -63,8 +63,23 @@ async def list_recipes(
         if tags:
             stmt = stmt.where(Recipe.dietary_tags.contains(tags))
     if q:
-        stmt = stmt.where(Recipe.name.ilike(f"%{q}%"))
+        tsquery = func.plainto_tsquery("english", q)
+        stmt = stmt.where(Recipe.search_vector.op("@@")(tsquery)).order_by(
+            desc(func.ts_rank(Recipe.search_vector, tsquery))
+        )
+    else:
+        stmt = stmt.order_by(Recipe.name)
     return (await db.execute(stmt)).scalars().all()
+
+
+@router.get("/by-slug/{slug}", response_model=RecipeRead)
+async def get_recipe_by_slug(slug: str, db: AsyncSession = Depends(get_db)) -> Recipe:
+    recipe = (
+        await db.execute(select(Recipe).where(Recipe.slug == slug))
+    ).scalar_one_or_none()
+    if recipe is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Recipe not found")
+    return recipe
 
 
 @router.get("/{recipe_id}", response_model=RecipeRead)

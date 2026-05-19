@@ -14,9 +14,11 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
+    Computed,
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
@@ -24,7 +26,7 @@ from sqlalchemy import (
     UniqueConstraint,
     func,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, ENUM as PG_ENUM, JSONB, UUID as PG_UUID
+from sqlalchemy.dialects.postgresql import ARRAY, ENUM as PG_ENUM, JSONB, TSVECTOR, UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin
@@ -200,6 +202,9 @@ class SupplierIngredient(Base, TimestampMixin):
 # ====================================================================
 class Recipe(Base, TimestampMixin):
     __tablename__ = "recipe"
+    __table_args__ = (
+        Index("ix_recipe_search_vector", "search_vector", postgresql_using="gin"),
+    )
 
     recipe_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -214,6 +219,15 @@ class Recipe(Base, TimestampMixin):
     skillsdrome_video_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    search_vector: Mapped[str | None] = mapped_column(
+        TSVECTOR,
+        Computed(
+            "setweight(to_tsvector('english', coalesce(name, '')), 'A') || "
+            "setweight(to_tsvector('english', coalesce(description, '')), 'B')",
+            persisted=True,
+        ),
+        nullable=True,
+    )
 
     recipe_ingredients = relationship(
         "RecipeIngredient", back_populates="recipe", cascade="all, delete-orphan"
