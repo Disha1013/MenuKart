@@ -6,8 +6,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
-from app.models import Ingredient
-from app.schemas.ingredient import IngredientCreate, IngredientRead
+from app.models import Ingredient, Supplier, SupplierIngredient
+from app.schemas.ingredient import IngredientCreate, IngredientRead, IngredientSupplierRead
 
 router = APIRouter(prefix="/ingredients", tags=["ingredients"])
 
@@ -44,3 +44,27 @@ async def get_ingredient(ingredient_id: UUID, db: AsyncSession = Depends(get_db)
     if ingredient is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Ingredient not found")
     return ingredient
+
+
+@router.get("/{ingredient_id}/suppliers", response_model=list[IngredientSupplierRead])
+async def list_ingredient_suppliers(ingredient_id: UUID, db: AsyncSession = Depends(get_db)):
+    if await db.get(Ingredient, ingredient_id) is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Ingredient not found")
+    rows = (
+        await db.execute(
+            select(SupplierIngredient, Supplier.name.label("supplier_name"))
+            .join(Supplier, Supplier.supplier_id == SupplierIngredient.supplier_id)
+            .where(SupplierIngredient.ingredient_id == ingredient_id)
+            .order_by(SupplierIngredient.is_preferred.desc(), SupplierIngredient.price_per_unit)
+        )
+    ).all()
+    return [
+        IngredientSupplierRead(
+            supplier_id=si.supplier_id,
+            supplier_name=name,
+            price_per_unit=si.price_per_unit,
+            lead_time_days=si.lead_time_days,
+            is_preferred=si.is_preferred,
+        )
+        for si, name in rows
+    ]

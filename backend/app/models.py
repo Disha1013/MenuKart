@@ -42,6 +42,12 @@ class UserRole(str, enum.Enum):
     admin = "admin"
 
 
+class RecipeStatus(str, enum.Enum):
+    pending = "pending"
+    approved = "approved"
+    rejected = "rejected"
+
+
 class HealthCondition(str, enum.Enum):
     diabetes = "diabetes"
     kidney = "kidney"
@@ -173,6 +179,7 @@ class Supplier(Base, TimestampMixin):
     supplier_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid4)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     city: Mapped[str] = mapped_column(String(80), nullable=False)
+    state: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
     contact_email: Mapped[str | None] = mapped_column(String(180), nullable=True)
     contact_phone: Mapped[str | None] = mapped_column(String(20), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -210,6 +217,7 @@ class Recipe(Base, TimestampMixin):
     name: Mapped[str] = mapped_column(String(200), nullable=False)
     slug: Mapped[str] = mapped_column(String(220), unique=True, nullable=False, index=True)
     cuisine: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
+    origin_state: Mapped[str | None] = mapped_column(String(80), nullable=True, index=True)
     description: Mapped[str | None] = mapped_column(Text, nullable=True)
     servings_base: Mapped[int] = mapped_column(Integer, default=4, nullable=False)
     calories_per_serving: Mapped[int] = mapped_column(Integer, nullable=False)
@@ -219,6 +227,16 @@ class Recipe(Base, TimestampMixin):
     skillsdrome_video_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     image_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    status: Mapped[RecipeStatus] = mapped_column(
+        PG_ENUM(RecipeStatus, name="recipe_status", create_type=True),
+        default=RecipeStatus.approved,
+        nullable=False,
+        server_default="approved",
+    )
+    submitted_by_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("user.user_id", ondelete="SET NULL"), nullable=True
+    )
+    submission_ingredients: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     search_vector: Mapped[str | None] = mapped_column(
         TSVECTOR,
         Computed(
@@ -285,10 +303,19 @@ class BundleItem(Base, TimestampMixin):
     supplier_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("supplier.supplier_id"), nullable=True
     )
+    line_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False, server_default="0")
 
     bundle = relationship("Bundle", back_populates="items")
     ingredient = relationship("Ingredient")
     supplier = relationship("Supplier")
+
+    @property
+    def ingredient_name(self) -> str:
+        return self.ingredient.name if self.ingredient else ""
+
+    @property
+    def supplier_name(self) -> str | None:
+        return self.supplier.name if self.supplier else None
 
 
 # ====================================================================

@@ -84,9 +84,7 @@ async def _upsert_supplier(db, ingredients: dict[str, Ingredient]) -> Supplier:
 
 
 async def _upsert_recipes(db, ingredients: dict[str, Ingredient]) -> None:
-    existing_slugs = {
-        r.slug for r in (await db.execute(select(Recipe.slug))).scalars().all()
-    }
+    existing_slugs = set((await db.execute(select(Recipe.slug))).scalars().all())
     added = 0
     skipped = 0
     for r in RECIPES:

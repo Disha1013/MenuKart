@@ -123,17 +123,20 @@ export default function RecipeDetailPage({ params }: { params: Promise<{ slug: s
           </div>
           <ul className="mt-4 divide-y divide-zinc-100">
             {bundle.items.map((it) => (
-              <li key={it.bundle_item_id} className="flex justify-between py-2 text-sm">
-                <span className="text-zinc-700">{it.ingredient_id.slice(0, 8)}…</span>
-                <span className="font-mono text-zinc-600">
-                  {it.quantity} {it.unit}
-                </span>
+              <li key={it.bundle_item_id} className="flex items-center justify-between py-2 text-sm">
+                <div>
+                  <span className="text-zinc-800 font-medium">{it.ingredient_name}</span>
+                  {it.supplier_name && (
+                    <span className="ml-2 text-xs text-zinc-400">via {it.supplier_name}</span>
+                  )}
+                </div>
+                <div className="text-right">
+                  <span className="font-mono text-zinc-600">{it.quantity} {it.unit}</span>
+                  <span className="ml-3 font-medium text-zinc-800">₹{it.line_price}</span>
+                </div>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-xs text-zinc-500">
-            Ingredient IDs shown — full names will appear once /ingredients are fetched.
-          </p>
           <button
             onClick={addToCart}
             className="mt-6 rounded-md bg-zinc-900 px-6 py-3 text-white hover:bg-zinc-800"

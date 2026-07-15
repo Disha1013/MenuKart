@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.models import Bundle, BundleItem, Recipe, RecipeIngredient, SupplierIngredient
+from app.models import Bundle, BundleItem, Ingredient, Recipe, RecipeIngredient, Supplier, SupplierIngredient
 
 ALLOWED_SERVINGS = {2, 4, 6, 10}
 QUANTITY_QUANTUM = Decimal("0.001")
@@ -98,6 +98,7 @@ async def calculate_bundle(db: AsyncSession, recipe_id: UUID, servings: int) -> 
                 quantity=qty,
                 unit=ri.ingredient.unit,
                 supplier_id=supplier_link.supplier_id if supplier_link else None,
+                line_price=line_price,
             )
         )
 
@@ -119,5 +120,15 @@ async def calculate_bundle(db: AsyncSession, recipe_id: UUID, servings: int) -> 
     )
     db.add(bundle)
     await db.commit()
-    await db.refresh(bundle, attribute_names=["items"])
+
+    bundle = (
+        await db.execute(
+            select(Bundle)
+            .where(Bundle.bundle_id == bundle.bundle_id)
+            .options(
+                selectinload(Bundle.items).selectinload(BundleItem.ingredient),
+                selectinload(Bundle.items).selectinload(BundleItem.supplier),
+            )
+        )
+    ).scalar_one()
     return bundle

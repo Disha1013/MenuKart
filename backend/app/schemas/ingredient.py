@@ -23,3 +23,11 @@ class IngredientRead(ORMModel):
     base_price_per_unit: Decimal
     allergens: list[str]
     is_perishable: bool
+
+
+class IngredientSupplierRead(ORMModel):
+    supplier_id: UUID
+    supplier_name: str
+    price_per_unit: Decimal
+    lead_time_days: int
+    is_preferred: bool

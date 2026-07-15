@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from "react";
 import { api, auth as authStore, UserMe } from "@/lib/api";
+import { useCart } from "@/context/CartContext";
 
 interface AuthContextValue {
   user: UserMe | null;
@@ -13,6 +14,7 @@ interface AuthContextValue {
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const { clear: clearCart } = useCart();
   const [user, setUser] = useState<UserMe | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -37,6 +39,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = () => {
     authStore.token = null;
     setUser(null);
+    clearCart();
   };
 
   return (

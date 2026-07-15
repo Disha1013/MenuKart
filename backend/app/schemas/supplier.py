@@ -9,6 +9,7 @@ from app.schemas.common import ORMModel
 class SupplierCreate(ORMModel):
     name: str = Field(min_length=1, max_length=150)
     city: str = Field(min_length=1, max_length=80)
+    state: str | None = Field(default=None, max_length=80)
     contact_email: EmailStr | None = None
     contact_phone: str | None = None
 
@@ -17,6 +18,7 @@ class SupplierRead(ORMModel):
     supplier_id: UUID
     name: str
     city: str
+    state: str | None
     contact_email: str | None
     contact_phone: str | None
     is_active: bool

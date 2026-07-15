@@ -45,6 +45,16 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, body?: unknown) =>
     request<T>(path, { method: "POST", body: body ? JSON.stringify(body) : undefined }),
+  upload: async <T>(path: string, formData: FormData): Promise<T> => {
+    const headers = new Headers();
+    const token = auth.token;
+    if (token) headers.set("authorization", `Bearer ${token}`);
+    const res = await fetch(`${API_BASE}${path}`, { method: "POST", body: formData, headers });
+    const text = await res.text();
+    const json = text ? JSON.parse(text) : null;
+    if (!res.ok) throw new ApiError(res.status, json?.detail ?? res.statusText, json);
+    return json as T;
+  },
 };
 
 // ---- Domain types (mirror Pydantic schemas) ----
@@ -54,6 +64,7 @@ export interface Recipe {
   name: string;
   slug: string;
   cuisine: string;
+  origin_state: string | null;
   description: string | null;
   servings_base: number;
   calories_per_serving: number;
@@ -68,9 +79,20 @@ export interface Recipe {
 export interface BundleItem {
   bundle_item_id: string;
   ingredient_id: string;
+  ingredient_name: string;
   quantity: string;
   unit: string;
   supplier_id: string | null;
+  supplier_name: string | null;
+  line_price: string;
+}
+
+export interface IngredientSupplier {
+  supplier_id: string;
+  supplier_name: string;
+  price_per_unit: string;
+  lead_time_days: number;
+  is_preferred: boolean;
 }
 
 export interface Bundle {
@@ -82,6 +104,16 @@ export interface Bundle {
   qr_code_url: string | null;
   is_active: boolean;
   items: BundleItem[];
+}
+
+export interface Supplier {
+  supplier_id: string;
+  name: string;
+  city: string;
+  state: string | null;
+  contact_email: string | null;
+  contact_phone: string | null;
+  is_active: boolean;
 }
 
 export interface Ingredient {

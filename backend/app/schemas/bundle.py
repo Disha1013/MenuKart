@@ -14,9 +14,12 @@ class BundleGenerateRequest(ORMModel):
 class BundleItemRead(ORMModel):
     bundle_item_id: UUID
     ingredient_id: UUID
+    ingredient_name: str
     quantity: Decimal
     unit: str
     supplier_id: UUID | None
+    supplier_name: str | None
+    line_price: Decimal
 
 
 class BundleRead(ORMModel):

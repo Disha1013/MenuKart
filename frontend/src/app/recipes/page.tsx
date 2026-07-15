@@ -6,20 +6,31 @@ import { api, Recipe } from "@/lib/api";
 
 const DIETS = ["veg", "vegan", "jain", "halal"];
 const CUISINES = ["north-indian", "south-indian", "bengali", "gujarati", "maharashtrian", "punjabi", "snack", "sweet"];
+const STATES = [
+  "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chhattisgarh",
+  "Goa", "Gujarat", "Haryana", "Himachal Pradesh", "Jharkhand", "Karnataka",
+  "Kerala", "Madhya Pradesh", "Maharashtra", "Manipur", "Meghalaya", "Mizoram",
+  "Nagaland", "Odisha", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
+  "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands", "Chandigarh", "Delhi",
+  "Jammu and Kashmir", "Ladakh", "Lakshadweep", "Puducherry",
+];
 
 export default function RecipesPage() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [diet, setDiet] = useState<string | null>(null);
-  const [cuisine, setCuisine] = useState<string | null>(null);
+  const [diet, setDiet] = useState("");
+  const [cuisine, setCuisine] = useState("");
+  const [state, setState] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams({ limit: "100" });
     if (q) params.set("q", q);
     if (diet) params.set("diet", diet);
     if (cuisine) params.set("cuisine", cuisine);
+    if (state) params.set("state", state);
 
     setLoading(true);
     setError(null);
@@ -28,33 +39,80 @@ export default function RecipesPage() {
       .then(setRecipes)
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false));
-  }, [q, diet, cuisine]);
+  }, [q, diet, cuisine, state]);
+
+  const hasFilters = q || diet || cuisine || state;
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       <h1 className="text-3xl font-bold text-zinc-900">Recipes</h1>
 
-      <div className="mt-6 flex flex-col gap-4 md:flex-row md:items-center">
-        <input
-          type="search"
-          placeholder="Search recipes (full-text)"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          className="w-full rounded-md border border-zinc-300 bg-white px-4 py-2 outline-none focus:border-brand md:max-w-sm"
-        />
-        <div className="flex flex-wrap gap-2">
-          <Chip label="All cuisines" active={!cuisine} onClick={() => setCuisine(null)} />
-          {CUISINES.map((c) => (
-            <Chip key={c} label={c} active={cuisine === c} onClick={() => setCuisine(c)} />
-          ))}
-        </div>
-      </div>
+      <div className="mt-6 rounded-lg border border-zinc-200 bg-white p-4">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Search</label>
+            <input
+              type="search"
+              placeholder="Name or keyword…"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+            />
+          </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Chip label="Any diet" active={!diet} onClick={() => setDiet(null)} />
-        {DIETS.map((d) => (
-          <Chip key={d} label={d} active={diet === d} onClick={() => setDiet(d)} />
-        ))}
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Cuisine</label>
+            <select
+              value={cuisine}
+              onChange={(e) => setCuisine(e.target.value)}
+              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+            >
+              <option value="">All cuisines</option>
+              {CUISINES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Diet</label>
+            <select
+              value={diet}
+              onChange={(e) => setDiet(e.target.value)}
+              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+            >
+              <option value="">Any diet</option>
+              {DIETS.map((d) => (
+                <option key={d} value={d}>{d}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="flex flex-col gap-1">
+            <label className="text-xs font-medium text-zinc-500 uppercase tracking-wide">State</label>
+            <select
+              value={state}
+              onChange={(e) => setState(e.target.value)}
+              className="rounded-md border border-zinc-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand"
+            >
+              <option value="">All states</option>
+              {STATES.map((s) => (
+                <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {hasFilters && (
+          <div className="mt-3 flex justify-end">
+            <button
+              onClick={() => { setQ(""); setDiet(""); setCuisine(""); setState(""); }}
+              className="text-xs text-zinc-400 hover:text-brand"
+            >
+              Clear all filters
+            </button>
+          </div>
+        )}
       </div>
 
       {error && <p className="mt-6 text-red-600">Error loading recipes: {error}</p>}
@@ -83,27 +141,14 @@ export default function RecipesPage() {
                     ))}
                   </div>
                 </div>
+                {r.origin_state && (
+                  <p className="mt-2 text-xs text-zinc-400">{r.origin_state}</p>
+                )}
               </Link>
             </li>
           ))}
         </ul>
       )}
     </div>
-  );
-}
-
-function Chip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      onClick={onClick}
-      className={
-        "rounded-full border px-3 py-1 text-sm transition " +
-        (active
-          ? "border-brand bg-brand text-white"
-          : "border-zinc-300 bg-white text-zinc-700 hover:border-brand hover:text-brand")
-      }
-    >
-      {label}
-    </button>
   );
 }

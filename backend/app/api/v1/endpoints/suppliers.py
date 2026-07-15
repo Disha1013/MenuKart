@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,8 +22,14 @@ async def create_supplier(payload: SupplierCreate, db: AsyncSession = Depends(ge
 
 
 @router.get("", response_model=list[SupplierRead])
-async def list_suppliers(db: AsyncSession = Depends(get_db)) -> list[Supplier]:
-    return (await db.execute(select(Supplier).order_by(Supplier.name))).scalars().all()
+async def list_suppliers(
+    state: str | None = Query(default=None, description="Filter by Indian state"),
+    db: AsyncSession = Depends(get_db),
+) -> list[Supplier]:
+    stmt = select(Supplier).where(Supplier.is_active.is_(True)).order_by(Supplier.name)
+    if state:
+        stmt = stmt.where(Supplier.state == state)
+    return (await db.execute(stmt)).scalars().all()
 
 
 @router.post("/{supplier_id}/ingredients", status_code=status.HTTP_201_CREATED)
