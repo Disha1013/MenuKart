@@ -8,7 +8,7 @@ from app.schemas.common import ORMModel
 
 class BundleGenerateRequest(ORMModel):
     recipe_id: UUID
-    servings: int = Field(description="Must be one of 2, 4, 6, 10")
+    servings: int = Field(description="Number of servings (1–100)")
 
 
 class BundleItemRead(ORMModel):

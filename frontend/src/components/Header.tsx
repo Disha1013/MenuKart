@@ -14,14 +14,17 @@ export function Header() {
         <Link href="/" className="text-2xl font-bold text-brand">
           MenuKart
         </Link>
-        <nav className="flex items-center gap-6 text-sm">
+        <nav className="flex items-center gap-5 text-sm">
           <Link href="/recipes" className="hover:text-brand">Recipes</Link>
-          <Link href="/suppliers" className="hover:text-brand">Suppliers</Link>
+          <Link href="/health-packs" className="hover:text-brand">Health Packs</Link>
+          <Link href="/subscriptions" className="hover:text-brand">Subscribe</Link>
+          <Link href="/cooks" className="hover:text-brand">Cooks</Link>
           <Link href="/cart" className="relative hover:text-brand">
             Cart{count > 0 && <span className="ml-1 rounded-full bg-brand px-2 py-0.5 text-xs text-white">{count}</span>}
           </Link>
           {loading ? null : user ? (
             <>
+              <Link href="/orders" className="hover:text-brand">My Orders</Link>
               <Link href="/recipes/submit" className="hover:text-brand">Submit Recipe</Link>
               {user.role === "admin" && (
                 <Link href="/admin/recipes" className="hover:text-brand">Admin</Link>

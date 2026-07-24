@@ -5,9 +5,12 @@ preferred supplier per ingredient, and assembles a Bundle + BundleItems.
 """
 from __future__ import annotations
 
+import base64
+import io
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
+import qrcode
 from fastapi import HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -15,7 +18,6 @@ from sqlalchemy.orm import selectinload
 
 from app.models import Bundle, BundleItem, Ingredient, Recipe, RecipeIngredient, Supplier, SupplierIngredient
 
-ALLOWED_SERVINGS = {2, 4, 6, 10}
 QUANTITY_QUANTUM = Decimal("0.001")
 PRICE_QUANTUM = Decimal("0.01")
 
@@ -53,15 +55,25 @@ async def _preferred_supplier_map(
     return result
 
 
+def _make_qr_data_url(data: str) -> str:
+    qr = qrcode.QRCode(version=1, box_size=5, border=2)
+    qr.add_data(data)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    return "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+
 async def calculate_bundle(db: AsyncSession, recipe_id: UUID, servings: int) -> Bundle:
     """Build (or refresh) a Bundle row for `recipe_id` × `servings`.
 
     Returns a persisted Bundle with `items` populated.
     """
-    if servings not in ALLOWED_SERVINGS:
+    if servings < 1 or servings > 100:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"servings must be one of {sorted(ALLOWED_SERVINGS)}",
+            detail="servings must be between 1 and 100",
         )
 
     recipe = (
@@ -116,6 +128,7 @@ async def calculate_bundle(db: AsyncSession, recipe_id: UUID, servings: int) -> 
         servings=servings,
         total_calories=recipe.calories_per_serving * servings,
         total_price=total_price.quantize(PRICE_QUANTUM, rounding=ROUND_HALF_UP),
+        qr_code_url=_make_qr_data_url(f"MenuKart | {recipe.name} | {servings} servings | Total: ₹{total_price}"),
         items=items,
     )
     db.add(bundle)

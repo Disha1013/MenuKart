@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.v1.deps import get_current_user
 from app.db.session import get_db
-from app.models import Ingredient, Recipe, RecipeIngredient, RecipeStatus, User
+from app.models import Ingredient, LeftoverSuggestion, Recipe, RecipeIngredient, RecipeStatus, User
 from app.schemas.recipe import RecipeCreate, RecipeRead, RecipeSubmitRequest
 
 router = APIRouter(prefix="/recipes", tags=["recipes"])
@@ -143,6 +143,29 @@ async def get_recipe_by_slug(slug: str, db: AsyncSession = Depends(get_db)) -> R
     if recipe is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Recipe not found")
     return recipe
+
+
+@router.get("/{recipe_id}/leftover-suggestions")
+async def leftover_suggestions(recipe_id: UUID, db: AsyncSession = Depends(get_db)) -> list[dict]:
+    rows = (
+        await db.execute(
+            select(LeftoverSuggestion)
+            .where(LeftoverSuggestion.recipe_id == recipe_id)
+            .limit(3)
+        )
+    ).scalars().all()
+
+    result = []
+    for row in rows:
+        next_r = await db.get(Recipe, row.next_recipe_id)
+        if next_r and next_r.is_active:
+            ingredients_str = ", ".join(row.leftover_ingredients[:3])
+            result.append({
+                "name": next_r.name,
+                "slug": next_r.slug,
+                "reason": f"Uses leftover {ingredients_str}" if ingredients_str else "Great next-day meal",
+            })
+    return result
 
 
 @router.get("/{recipe_id}", response_model=RecipeRead)
