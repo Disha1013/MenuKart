@@ -9,33 +9,36 @@ OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 
 @router.get("/nearby")
 async def nearby_stores(postcode: str = Query(..., description="Indian postcode e.g. 560001")) -> list[dict]:
-    async with httpx.AsyncClient(timeout=15, headers={"User-Agent": "MenuKart/1.0"}) as client:
-        # Geocode postcode via Nominatim
-        geo = await client.get(NOMINATIM_URL, params={
-            "q": f"{postcode}, India",
-            "format": "json",
-            "limit": 1,
-        })
-        geo.raise_for_status()
-        geo_results = geo.json()
-        if not geo_results:
-            raise HTTPException(404, "Postcode not found")
+    try:
+        async with httpx.AsyncClient(timeout=20, headers={"User-Agent": "MenuKart/1.0 (menukart-production.up.railway.app)"}) as client:
+            geo = await client.get(NOMINATIM_URL, params={
+                "q": f"{postcode}, India",
+                "format": "json",
+                "limit": 1,
+            })
+            geo.raise_for_status()
+            geo_results = geo.json()
+            if not geo_results:
+                raise HTTPException(404, "Postcode not found")
 
-        lat = float(geo_results[0]["lat"])
-        lng = float(geo_results[0]["lon"])
+            lat = float(geo_results[0]["lat"])
+            lng = float(geo_results[0]["lon"])
 
-        # Find grocery/supermarket stores via Overpass API
-        query = f"""
-[out:json][timeout:10];
+            query = f"""
+[out:json][timeout:15];
 (
   node["shop"~"supermarket|grocery|convenience"](around:5000,{lat},{lng});
   way["shop"~"supermarket|grocery|convenience"](around:5000,{lat},{lng});
 );
 out body center 15;
 """
-        places = await client.post(OVERPASS_URL, content=query)
-        places.raise_for_status()
-        elements = places.json().get("elements", [])
+            places = await client.post(OVERPASS_URL, content=query)
+            places.raise_for_status()
+            elements = places.json().get("elements", [])
+    except HTTPException:
+        raise
+    except Exception:
+        return []
 
     stores = []
     for el in elements:
