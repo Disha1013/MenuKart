@@ -127,7 +127,7 @@ async def submit_recipe(
         is_active=False,
         status=RecipeStatus.pending,
         submitted_by_id=current.user_id,
-        submission_ingredients=[i.model_dump() for i in payload.ingredients],
+        submission_ingredients=[i.model_dump(mode="json") for i in payload.ingredients],
     )
     db.add(recipe)
     await db.commit()
